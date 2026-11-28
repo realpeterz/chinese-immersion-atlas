@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Chinese Immersion Atlas | Mandarin & Cantonese Immersion School Map</title>
 <meta name="description" content="Explore an interactive map and searchable directory of Mandarin and Cantonese immersion schools in the United States and around the world."/>
 <meta name="keywords" content="Chinese immersion schools, Mandarin immersion, Cantonese immersion, dual language schools, bilingual education, immersion school map"/>
@@ -242,7 +242,7 @@
       <h1>Chinese Immersion <em>Atlas</em></h1>
       <div class="sub">Mandarin &amp; Cantonese dual-language schools, mapped from the MIP directory</div>
     </div>
-    <div class="count"><b id="cnt">0</b><span>schools shown</span></div>
+    <div class="count" role="status"><b id="cnt">0</b><span>schools shown</span></div>
   </header>
 
   <div class="controls">
@@ -252,8 +252,8 @@
     </button>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="Search school, city, state…" autocomplete="off"/>
-      <button class="clr" id="clr" aria-label="clear">×</button>
+      <input id="q" type="search" aria-label="Search schools" placeholder="Search school, city, state…" autocomplete="off"/>
+      <button class="clr" id="clr" aria-label="Clear search">×</button>
     </div>
     <select id="scope" aria-label="Region">
       <option value="">All regions</option>

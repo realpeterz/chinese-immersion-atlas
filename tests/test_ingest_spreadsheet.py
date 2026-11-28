@@ -85,6 +85,18 @@ class IngestSpreadsheetTests(unittest.TestCase):
         self.assertEqual(school["lng"], -122.3)
         self.assertTrue(school["approx"])
 
+    def test_make_city_labels_keeps_same_named_cities_in_different_states_separate(self):
+        schools = [
+            {"city": "Springfield", "state": "OR", "country": "USA", "lat": 44.04, "lng": -123.02},
+            {"city": "Springfield", "state": "MA", "country": "USA", "lat": 42.10, "lng": -72.59},
+            {"city": "Springfield", "state": "OR", "country": "USA", "lat": 44.06, "lng": -123.00},
+        ]
+
+        self.assertCountEqual(ingest.make_city_labels(schools), [
+            {"name": "Springfield", "lat": 44.05, "lng": -123.01, "n": 2},
+            {"name": "Springfield", "lat": 42.10, "lng": -72.59, "n": 1},
+        ])
+
     def test_replace_const_handles_backslashes_in_json_payload(self):
         html = 'const SCHOOLS = [];' + "\n" + 'const WORLD = {"old":true};'
         schools = [{"name": "Line School", "address": "One\\nTwo"}]
