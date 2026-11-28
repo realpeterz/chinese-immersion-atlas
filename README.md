@@ -44,7 +44,13 @@ Review new `data/geocodes.json` entries after geocoding; automated geocoding can
 
 ```bash
 uv run python -m unittest discover -s tests -v
+node --test tests/test_atlas_map.cjs
 ```
+
+The Node tests use mocked tiles and data responses. Before publishing, use a
+networked browser to verify OpenStreetMap tiles and attribution, school filters,
+and popups. Then block `tile.openstreetmap.org` and zoom to an uncached view:
+the local outlines should remain visible beneath the school markers.
 
 ## Data source
 

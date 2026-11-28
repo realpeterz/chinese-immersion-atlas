@@ -143,6 +143,12 @@
   /* ---------- Map + stage ---------- */
   .stage{position:relative;flex:1 1 auto;min-height:0}
   #map{position:absolute;inset:0;background:var(--ocean)}
+  .atlas-error{position:absolute;z-index:650;top:12px;left:12px;right:12px;
+    max-width:32rem;padding:12px;border:1px solid var(--line);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-size:14px}
+  .atlas-error p{margin:0 0 8px}
+  .atlas-error button{font:inherit}
+  .atlas-error:not([hidden]) ~ .legend{display:none}
   .leaflet-container{font-family:var(--san);background:var(--ocean)}
 
   /* legend */
@@ -244,7 +250,7 @@
       <h1>Chinese Immersion <em>Atlas</em></h1>
       <div class="sub">Mandarin &amp; Cantonese dual-language schools, mapped from the MIP directory</div>
     </div>
-    <div class="count" role="status"><b id="cnt">0</b><span>schools shown</span></div>
+    <div class="count" role="status"><b id="cnt">—</b><span>schools shown</span></div>
   </header>
 
   <div class="controls">
@@ -277,6 +283,10 @@
 
   <div class="stage">
     <div id="map"></div>
+    <div class="atlas-error" id="atlasError" hidden>
+      <p id="atlasErrorMessage" role="alert"></p>
+      <button id="atlasRetry" type="button">Reload atlas</button>
+    </div>
 
     <aside id="list" aria-labelledby="listTitle" inert>
       <div class="list-head">
@@ -311,7 +321,8 @@ async function loadJSON(url){
 }
 
 async function initAtlas(){
-const [SCHOOLS, LABELS] = await Promise.all([loadJSON(SCHOOLS_URL), loadJSON(LABELS_URL)]);
+const SCHOOLS = await loadJSON(SCHOOLS_URL);
+if (!Array.isArray(SCHOOLS)) throw new Error('Unexpected school data format');
 
 const map = L.map('map', { zoomControl:false, worldCopyJump:true, minZoom:2, maxZoom:18,
   preferCanvas:true })
@@ -329,37 +340,29 @@ const primary = baseLayers['OpenStreetMap'];
 primary.addTo(map);
 L.control.layers(baseLayers, null, { position:'topright', collapsed:true }).addTo(map);
 
-// ---- OFFLINE fallback: embedded outlines + labels, shown only if tiles can't load ----
-// (keeps the map usable inside sandboxes or with no internet)
-let tileOkCount = 0, tileErrCount = 0, fallbackShown = false, decided = false;
-function showFallback(){
-  if (fallbackShown || decided) return;
-  decided = true; fallbackShown = true;
-  const r = L.canvas({ padding:0.5 });
-  L.geoJSON(WORLD, { renderer:r, interactive:false, pane:'tilePane',
-    style:{ fillColor:cssVar('--land'), fillOpacity:1, color:cssVar('--border'), weight:1 } }).addTo(map);
-  L.geoJSON(STATES, { renderer:r, interactive:false, pane:'tilePane',
-    style:{ fill:false, color:cssVar('--stateline'), weight:0.8, opacity:1 } }).addTo(map);
-  map.attributionControl.addAttribution('Boundaries &copy; <a href="https://www.naturalearthdata.com">Natural Earth</a>');
+// Missing raster tiles reveal these local boundaries in every viewport.
+const pane = 'atlasBoundaryPane';
+const underlay = map.createPane(pane);
+underlay.style.zIndex = '190'; // Leaflet's tile pane is at 200.
+underlay.style.pointerEvents = 'none';
+const r = L.canvas({ pane, padding:0.5 });
+L.geoJSON(WORLD, { renderer:r, interactive:false,
+  style:{ fillColor:cssVar('--land'), fillOpacity:1, color:cssVar('--border'), weight:1 } }).addTo(map);
+L.geoJSON(STATES, { renderer:r, interactive:false,
+  style:{ fill:false, color:cssVar('--stateline'), weight:0.8, opacity:1 } }).addTo(map);
+map.attributionControl.addAttribution('Boundaries &copy; <a href="https://www.naturalearthdata.com">Natural Earth</a>');
 
-  const lbl = (o, cls, inner) => L.marker([o.lat,o.lng], { interactive:false, keyboard:false,
+// Fallback labels are optional and do not block the school map.
+loadJSON(LABELS_URL).then(LABELS=>{
+  const lbl = (o, cls, inner) => L.marker([o.lat,o.lng], { pane, interactive:false, keyboard:false,
     icon: L.divIcon({ className:cls, html:inner, iconSize:[0,0] }) });
-  const countryLayer = L.layerGroup(LABELS.countries.map(o=>lbl(o,'lbl-country',`<span>${o.name}</span>`)));
-  const stateLayer   = L.layerGroup(LABELS.states.map(o=>lbl(o,'lbl-state',`<span>${o.name}</span>`)));
-  const cityLayer    = L.layerGroup(LABELS.cities.map(o=>lbl(o,'lbl-city',`<i></i><b>${o.name}</b>`)));
+  const countryLayer = L.layerGroup(LABELS.countries.map(o=>lbl(o,'lbl-country',`<span>${esc(o.name)}</span>`)));
+  const stateLayer   = L.layerGroup(LABELS.states.map(o=>lbl(o,'lbl-state',`<span>${esc(o.name)}</span>`)));
+  const cityLayer    = L.layerGroup(LABELS.cities.map(o=>lbl(o,'lbl-city',`<i></i><b>${esc(o.name)}</b>`)));
   const tog = (layer,on)=>{ const h=map.hasLayer(layer); if(on&&!h)layer.addTo(map); else if(!on&&h)map.removeLayer(layer); };
   const sync = ()=>{ const z=map.getZoom(); tog(countryLayer,z<=5); tog(stateLayer,z>=5&&z<=8); tog(cityLayer,z>=6); };
   map.on('zoomend', sync); sync();
-}
-// A real, successfully-rendered tile fires 'tileload'. A blocked/failed one fires 'tileerror'.
-// 'load' is NOT a success signal (it fires after tiles settle, even on error).
-Object.values(baseLayers).forEach(t=>{
-  t.on('tileload', ()=>{ tileOkCount++; decided = true; });   // tiles work -> never fall back
-  t.on('tileerror', ()=>{ tileErrCount++;
-    setTimeout(()=>{ if(tileOkCount === 0) showFallback(); }, 1200); });
-});
-// safety net: if after 4s not a single tile rendered, use the offline basemap
-setTimeout(()=>{ if(tileOkCount === 0) showFallback(); }, 4000);
+}).catch(err=>console.warn('Could not load optional map labels.',err));
 
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
@@ -503,10 +506,15 @@ apply();
 map.setView([39.5,-98.3], 4);
 }
 
+document.getElementById('atlasRetry').onclick=()=>window.location.reload();
 initAtlas().catch(err=>{
   console.error(err);
-  document.getElementById('cnt').textContent = '0';
-  document.getElementById('listScroll').innerHTML = `<div class="empty">Could not load school data.<br>Serve this folder locally with <code>python3 -m http.server 8000</code>.</div>`;
+  const get = id => document.getElementById(id);
+  get('cnt').textContent = '—';
+  get('map').hidden = true;
+  for(const id of ['listBtn','q','clr','scope','lang','type']) get(id).disabled = true;
+  get('atlasError').hidden = false;
+  get('atlasErrorMessage').textContent = 'Could not load the atlas. Reload this page to try again.';
 });
 </script>
 </body>
