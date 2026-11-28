@@ -209,7 +209,7 @@ function mockLeaflet(document, leaf) {
   return { L, maps };
 }
 
-async function launch({ leaf = 'ok', school = 'ok', label = 'ok', schoolRows = schools } = {}) {
+async function launch({ leaf = 'ok', school = 'ok', label = 'ok', schoolRows = schools, width = 1200 } = {}) {
   const document = mockDocument();
   const { L, maps } = mockLeaflet(document, leaf);
   const errors = [];
@@ -220,7 +220,7 @@ async function launch({ leaf = 'ok', school = 'ok', label = 'ok', schoolRows = s
     return timerId;
   };
   const context = vm.createContext({
-    document, innerWidth: 1200,
+    document, innerWidth: width,
     ...(leaf === 'missing' ? {} : { L }),
     console: { error: (...args) => errors.push(args.map(String).join(' ')), warn() {}, log() {} },
     getComputedStyle: el => ({ zIndex: el.style.zIndex, getPropertyValue: key => el.style[key] || '' }),
@@ -395,4 +395,86 @@ test("the October directory loads and creates a marker only for placed schools",
   const placed = rows.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
   assert.equal(document.getElementById("cnt").textContent, String(rows.length));
   assert.deepEqual(cluster.getLayers().map(marker => Array.from(marker.latLng)), placed.map(s => [s.lat, s.lng]));
+});
+
+test('the starting map zoom is wider on phones', async () => {
+
+  assert.equal((await launch({ width: 375 })).map.getZoom(), 3);
+
+  assert.equal((await launch()).map.getZoom(), 4);
+
+});
+
+
+
+test('school levels filter the list, count, and pins alongside other controls', async () => {
+
+  const fixtures = [
+
+    { name: 'Kindergarten only', grades: '0' },
+
+    { name: 'Full range', grades: 'K-12' },
+
+    { name: 'Elementary and middle', grades: '1 - 6' },
+
+    { name: 'Upper grades', grades: '8th – 9th', country: 'Canada', language: 'Cantonese', type: 'Private' },
+
+    { name: 'High only', grades: '10th - 12th' },
+
+    { name: 'Missing grades', grades: '' },
+
+    { name: 'Unplaced middle', grades: '6 - 8', lat: null, lng: null },
+
+  ].map((row, i) => ({ ...schools[0], type: "Public", lat: 30 + i, ...row }));
+
+  const { map, document, errors } = await launch({ schoolRows: fixtures });
+
+  assert.deepEqual(errors, []);
+
+  const cluster = [...activeLayers(map.layers)].find(layer => layer.kind === "cluster");
+
+  const get = id => document.getElementById(id);
+
+  const set = (id, value) => { const el = get(id); el.value = value; el.fire("input"); };
+
+  const results = (...indices) => {
+
+    const expected = indices.map(i => fixtures[i]);
+
+    assert.equal(get("cnt").textContent, String(expected.length));
+
+    assert.equal(get("listN").textContent, `(${expected.length})`);
+
+    const list = get("listScroll").textContent;
+
+    for (const row of fixtures) assert.equal(list.includes(row.name), expected.includes(row), row.name);
+
+    assert.deepEqual(cluster.getLayers().map(m => m.latLng[0]), expected.filter(row => row.lat !== null).map(row => row.lat));
+
+  };
+
+  results(0, 1, 2, 3, 4, 5, 6);
+
+  set("level", "elementary"); results(0, 1, 2);
+
+  set("level", "middle"); results(1, 2, 3, 6);
+
+  set("level", "high"); results(1, 3, 4);
+
+  set("scope", "INTL"); results(3);
+
+  set("lang", "Cantonese"); results(3);
+
+  set("type", "Public"); results();
+
+  set("type", "Private"); results(3);
+
+  set("q", "nonexistent"); results();
+
+  set("q", "Upper"); results(3);
+
+  set("level", "elementary"); results();
+
+  set("level", ""); results(3);
+
 });

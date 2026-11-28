@@ -22,6 +22,13 @@ python3 -m http.server 8000
 
 Then visit <http://localhost:8000/>.
 
+## School levels
+
+The level filter uses the directory's listed grades: elementary is K–5,
+middle is 6–8, and high is 9–12. A school spanning multiple levels appears
+under each matching filter. Schools without a known grade range appear under
+All levels.
+
 ## Ingest a new spreadsheet
 
 The atlas loads generated school data from `data/schools.json` and label data from `data/labels.json`. To refresh them from a newer MIP spreadsheet:
