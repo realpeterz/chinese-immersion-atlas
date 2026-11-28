@@ -172,16 +172,18 @@
   #list.open{transform:translateX(0)}
   .list-head{padding:13px 16px 10px;border-bottom:1px solid var(--line);
     display:flex;align-items:baseline;gap:8px}
-  .list-head h3{font-family:var(--serif);font-weight:600;font-size:17px;margin:0}
+  .list-head h2{font-family:var(--serif);font-weight:600;font-size:17px;margin:0}
   .list-head .n{font-size:12px;color:var(--ink-soft)}
   .list-head .x{margin-left:auto;border:0;background:transparent;font-size:22px;
     line-height:1;color:var(--ink-soft);cursor:pointer;padding:0 2px}
   .list-scroll{overflow-y:auto;flex:1;overscroll-behavior:contain}
-  .item{padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;
+  .item{display:block;width:100%;padding:11px 16px;border:0;border-bottom:1px solid var(--line);
+    background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
     transition:background .12s;position:relative}
-  .item:hover{background:rgba(194,64,28,.06)}
+  .item:hover,.item:focus-visible{background:rgba(194,64,28,.06)}
+  .item:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px}
   .item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lang,var(--cinnabar))}
-  .item .nm{font-weight:500;font-size:14px;line-height:1.25;margin-bottom:2px;
+  .item .nm{display:block;font-weight:500;font-size:14px;line-height:1.25;margin-bottom:2px;
     padding-left:6px}
   .item .meta{font-size:12px;color:var(--ink-soft);padding-left:6px;
     display:flex;flex-wrap:wrap;gap:4px 9px}
@@ -246,7 +248,7 @@
   </header>
 
   <div class="controls">
-    <button class="btn" id="listBtn" title="Browse list">
+    <button class="btn" id="listBtn" aria-controls="list" aria-expanded="false">
       <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
       List
     </button>
@@ -276,10 +278,10 @@
   <div class="stage">
     <div id="map"></div>
 
-    <aside id="list">
+    <aside id="list" aria-labelledby="listTitle" inert>
       <div class="list-head">
-        <h3>Schools</h3><span class="n" id="listN"></span>
-        <button class="x" id="listX" aria-label="close">×</button>
+        <h2 id="listTitle">Schools</h2><span class="n" id="listN"></span>
+        <button class="x" id="listX" aria-label="Close school list">×</button>
       </div>
       <div class="list-scroll" id="listScroll"></div>
     </aside>
@@ -456,7 +458,7 @@ function apply(){
 map.addLayer(cluster);
 
 // ---- list drawer ----
-const listEl=$('list'), scrollEl=$('listScroll');
+const listEl=$('list'), scrollEl=$('listScroll'), listBtn=$('listBtn'), listX=$('listX');
 function renderList(){
   $('listN').textContent = `(${filtered.length})`;
   if(!filtered.length){ scrollEl.innerHTML='<div class="empty">No schools match these filters.<br>Try clearing the search.</div>'; return; }
@@ -464,27 +466,39 @@ function renderList(){
   const frag=document.createDocumentFragment();
   sorted.forEach(m=>{
     const s=m._s, col=s.language==='Cantonese'?C_CANTONESE:C_MANDARIN;
-    const div=document.createElement('div');
-    div.className='item'; div.style.setProperty('--lang',col);
+    const item=document.createElement('button');
+    item.type='button'; item.className='item'; item.style.setProperty('--lang',col);
     const where=[s.city,s.state,s.country!=='USA'?s.country:''].filter(Boolean).join(', ');
-    div.innerHTML=`<div class="nm">${esc(s.name)}</div>
-      <div class="meta"><span>${esc(where)}</span>${s.type?`<span>${esc(s.type)}</span>`:''}${s.mandarin?`<span class="pct">${esc(s.mandarin)}</span>`:''}</div>`;
-    div.onclick=()=>{
+    item.innerHTML=`<span class="nm">${esc(s.name)}</span>
+      <span class="meta"><span>${esc(where)}</span>${s.type?`<span>${esc(s.type)}</span>`:''}${s.mandarin?`<span class="pct">${esc(s.mandarin)}</span>`:''}</span>`;
+    item.onclick=()=>{
       if(window.innerWidth<700) toggleList(false);
       map.flyTo([s.lat,s.lng], Math.max(map.getZoom(),11), {duration:.8});
       setTimeout(()=>{ cluster.zoomToShowLayer(m, ()=>m.openPopup()); }, 360);
     };
-    frag.appendChild(div);
+    frag.appendChild(item);
   });
   scrollEl.innerHTML=''; scrollEl.appendChild(frag);
 }
 function toggleList(force){
-  const open = force===undefined ? !listEl.classList.contains('open') : force;
+  const wasOpen = !listEl.inert;
+  const open = force===undefined ? !wasOpen : force;
+  if(open===wasOpen) return;
+  listBtn.setAttribute('aria-expanded', String(open));
+  listBtn.classList.toggle('active', open);
+  if(!open) listBtn.focus();
+  listEl.inert = !open;
   listEl.classList.toggle('open', open);
-  $('listBtn').classList.toggle('active', open);
+  if(open) listX.focus();
 }
-$('listBtn').onclick=()=>toggleList();
-$('listX').onclick=()=>toggleList(false);
+listBtn.onclick=()=>toggleList();
+listX.onclick=()=>toggleList(false);
+listEl.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    e.preventDefault();
+    toggleList(false);
+  }
+});
 
 [q,scope,lang,typeF].forEach(el=>el.addEventListener('input',apply));
 $('clr').onclick=()=>{ q.value=''; apply(); q.focus(); };
