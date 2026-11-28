@@ -209,7 +209,7 @@ function mockLeaflet(document, leaf) {
   return { L, maps };
 }
 
-async function launch({ leaf = 'ok', school = 'ok', label = 'ok' } = {}) {
+async function launch({ leaf = 'ok', school = 'ok', label = 'ok', schoolRows = schools } = {}) {
   const document = mockDocument();
   const { L, maps } = mockLeaflet(document, leaf);
   const errors = [];
@@ -229,7 +229,7 @@ async function launch({ leaf = 'ok', school = 'ok', label = 'ok' } = {}) {
     cancelAnimationFrame: id => timers.delete(id),
     async fetch(input) {
       const pathname = new URL(input, 'https://atlas.test/index.html').pathname;
-      const resource = { '/data/schools.json': [schools, school], '/data/labels.json': [labels, label] }[pathname];
+      const resource = { '/data/schools.json': [schoolRows, school], '/data/labels.json': [labels, label] }[pathname];
       assert.ok(resource, `unexpected fetch: ${pathname}`);
       const [data, outcome] = resource;
       if (outcome === 'network') throw new TypeError(`Network error for ${pathname}`);
@@ -368,3 +368,31 @@ for (const leaf of ['missing', 'throws']) {
     assertVisibleStartupError(await launch({ leaf }));
   });
 }
+
+test("unplaced schools are searchable without creating markers", async () => {
+  const unplaced = { name: "Not Pinned", city: "Seattle", country: "USA", language: "Mandarin", lat: null, lng: null };
+  const { map, document, errors } = await launch({ schoolRows: [...schools, unplaced] });
+  assert.deepEqual(errors, []);
+  const cluster = [...activeLayers(map.layers)].find(layer => layer.kind === "cluster");
+  const count = document.getElementById("cnt");
+  const drawer = document.getElementById("listScroll");
+  assert.equal(count.textContent, "3");
+  assert.equal(cluster.getLayers().length, 2);
+  const query = document.getElementById("q");
+  query.value = "Seattle";
+  query.fire("input");
+  assert.equal(count.textContent, "1");
+  assert.equal(cluster.getLayers().length, 0);
+  assert.match(drawer.textContent, /Not Pinned/);
+  assert.match(drawer.textContent, /No map pin/);
+});
+
+test("the October directory loads and creates a marker only for placed schools", async () => {
+  const rows = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/schools.json"), "utf8"));
+  const { map, document, errors } = await launch({ schoolRows: rows });
+  assert.deepEqual(errors, []);
+  const cluster = [...activeLayers(map.layers)].find(layer => layer.kind === "cluster");
+  const placed = rows.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+  assert.equal(document.getElementById("cnt").textContent, String(rows.length));
+  assert.deepEqual(cluster.getLayers().map(marker => Array.from(marker.latLng)), placed.map(s => [s.lat, s.lng]));
+});

@@ -14,6 +14,22 @@ SPEC.loader.exec_module(ingest)
 
 
 class IngestSpreadsheetTests(unittest.TestCase):
+    def test_headerless_workbook_keeps_first_school_and_notes(self):
+        ws = Workbook().active
+        ws.append(["Bartlett High School", *([None] * 14), "Continuation program"])
+        (school,) = ingest.parse_us(ws)
+        self.assertEqual(school["name"], "Bartlett High School")
+        self.assertEqual(school["notes"], "Continuation program")
+
+    def test_dedupe_distinguishes_campuses_and_languages(self):
+        school = {**ingest.base_school(), "name": "Example", "address": "1 Main St"}
+        rows = [school, {**school, "phone": "555-1234"},
+                {**school, "address": "2 Main St"}, {**school, "language": "Cantonese"}]
+        schools = ingest.dedupe_schools(rows)
+        self.assertEqual(len(schools), 3)
+        self.assertEqual(schools[0]["phone"], "555-1234")
+
+
     def test_parse_us_sheet_normalizes_values(self):
         wb = Workbook()
         ws = wb.active
@@ -73,16 +89,16 @@ class IngestSpreadsheetTests(unittest.TestCase):
         self.assertEqual(school["lng"], -122.33)
         self.assertFalse(school["approx"])
 
-    def test_apply_city_fallback_marks_approximate(self):
+    def test_same_name_at_changed_address_is_unplaced(self):
         school = ingest.base_school()
-        school.update({"name": "New School", "city": "Seattle", "state": "WA", "country": "USA"})
+        school.update({"name": "Known", "address": "99 Other St", "city": "Seattle", "state": "WA", "country": "USA"})
         existing = [{"name": "Known", "city": "Seattle", "state": "WA", "country": "USA", "lat": 47.6, "lng": -122.3, "approx": False}]
 
-        missing = ingest.apply_city_fallback([school], existing)
+        missing = ingest.attach_known_geo([school], existing, {})
 
-        self.assertEqual(missing, [])
-        self.assertEqual(school["lat"], 47.6)
-        self.assertEqual(school["lng"], -122.3)
+        self.assertEqual(missing, [school])
+        self.assertIsNone(school["lat"])
+        self.assertIsNone(school["lng"])
         self.assertTrue(school["approx"])
 
     def test_make_city_labels_keeps_same_named_cities_in_different_states_separate(self):
@@ -135,6 +151,7 @@ class IngestSpreadsheetTests(unittest.TestCase):
                 "Strand or Whole School", "Charter type", "Other Immersion Languages", "Website",
             ])
             ws.append(["Test School", "", "123 Main St", "Seattle", "WA", "98101", "K - 5", "Public", "", "", "50/50", "strand", "", "", ""])
+            ws.append(["Unplaced School", "", "456 Main St", "Seattle", "WA", "98101", "K - 5", "Public", "", "", "", "", "", "", ""])
             wb.create_sheet("International").append(["International schools"])
             wb.create_sheet("Cantonese").append(["Cantonese immersion"])
             wb.save(xlsx)
@@ -146,38 +163,22 @@ class IngestSpreadsheetTests(unittest.TestCase):
                     "--schools-json", str(schools_json), "--labels-json", str(labels_json),
                     "--geocode-cache", str(geocodes_json), "--no-geocode-missing",
                 ]
+                self.assertEqual(ingest.main(), 2)
+                self.assertFalse(geocodes_json.exists())
+                sys.argv.append("--allow-missing-geo")
                 self.assertEqual(ingest.main(), 0)
             finally:
                 sys.argv = old_argv
 
             schools = json.loads(schools_json.read_text(encoding="utf-8"))
             labels = json.loads(labels_json.read_text(encoding="utf-8"))
-            self.assertEqual(len(schools), 1)
+            self.assertEqual(len(schools), 2)
+            self.assertEqual(schools[1]["name"], "Unplaced School")
+            self.assertIsNone(schools[1]["lat"])
+            self.assertIsNone(schools[1]["lng"])
             self.assertEqual(schools[0]["name"], "Test School")
             self.assertEqual(schools[0]["lat"], 47.61)
             self.assertEqual(labels["cities"], [{"name": "Seattle", "lat": 47.61, "lng": -122.33, "n": 1}])
-
-    def test_geocode_missing_uses_injected_nominatim_function(self):
-        school = ingest.base_school()
-        school.update({"name": "Geo School", "address": "1 Main", "city": "Seattle", "state": "WA", "country": "USA"})
-        cache = {}
-        original = ingest.geocode_one_nominatim
-        try:
-            ingest.geocode_one_nominatim = lambda s, ua: {
-                "lat": 47.123456,
-                "lng": -122.123456,
-                "approx": False,
-                "source": "fake",
-                "query": ingest.geocode_query(s),
-            }
-            missing = ingest.geocode_missing([school], cache, "test-agent", delay=0)
-        finally:
-            ingest.geocode_one_nominatim = original
-
-        self.assertEqual(missing, [])
-        self.assertEqual(school["lat"], 47.123456)
-        self.assertIn(ingest.geo_key(school), cache)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
-"""Ingest a MIP spreadsheet into the standalone atlas HTML.
-
-The spreadsheet does not include latitude/longitude. This script preserves geo data
-from the current HTML by matching schools, with city-level fallback coordinates.
-"""
+"""Ingest a MIP workbook using locally reviewed school coordinates only."""
 from __future__ import annotations
 
 import argparse
 import json
 import re
 import sys
-import time
-import urllib.parse
-import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -113,7 +106,9 @@ def base_school(language: str = "Mandarin") -> dict[str, Any]:
 
 def parse_us(ws) -> list[dict[str, Any]]:
     out = []
-    for row in ws.iter_rows(min_row=2, values_only=True):
+    for i, row in enumerate(ws.iter_rows(values_only=True)):
+        if i == 0 and clean(cell(row, 0)).lower() in {"school", "school name", "name of school"}:
+            continue
         if not clean(row[0] if row else None):
             continue
         s = base_school("Mandarin")
@@ -124,6 +119,8 @@ def parse_us(ws) -> list[dict[str, Any]]:
             "year": clean(row[9]), "mandarin": clean(row[10]), "model": title_model(row[11]),
             "otherLang": clean(row[13]), "website": clean(row[14]),
         })
+        if notes := clean(cell(row, 15)):
+            s["notes"] = notes
         out.append(s)
     return out
 
@@ -174,18 +171,6 @@ def parse_international(ws) -> list[dict[str, Any]]:
     return out
 
 
-def geo_indexes(existing: list[dict[str, Any]]):
-    exact, by_name, by_name_only, by_city = {}, {}, {}, defaultdict(list)
-    for s in existing:
-        if s.get("lat") is None or s.get("lng") is None:
-            continue
-        exact[norm(s.get("name", ""), s.get("city", ""), s.get("state", ""), s.get("country", ""))] = s
-        by_name.setdefault(norm(s.get("name", ""), s.get("country", "")), s)
-        by_name_only.setdefault(norm(s.get("name", "")), s)
-        by_city[norm(s.get("city", ""), s.get("state", ""), s.get("country", ""))].append(s)
-    return exact, by_name, by_name_only, by_city
-
-
 def seed_cache_from_existing(cache: dict[str, dict[str, Any]], existing: list[dict[str, Any]]) -> None:
     for s in existing:
         if s.get("lat") is None or s.get("lng") is None:
@@ -205,90 +190,68 @@ def apply_geo_hit(s: dict[str, Any], hit: dict[str, Any]) -> None:
     s["approx"] = bool(hit.get("approx", False))
 
 
-def attach_known_geo(schools: list[dict[str, Any]], existing: list[dict[str, Any]], cache: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    exact, by_name, by_name_only, _by_city = geo_indexes(existing)
-    missing = []
-    for s in schools:
-        hit = cache.get(geo_key(s))
-        if hit:
-            apply_geo_hit(s, hit)
-            continue
-        hit = exact.get(norm(s["name"], s["city"], s["state"], s["country"]))
-        if not hit:
-            hit = by_name.get(norm(s["name"], s["country"]))
-        if not hit:
-            hit = by_name_only.get(norm(s["name"]))
-        if hit:
-            s["lat"], s["lng"], s["approx"] = hit["lat"], hit["lng"], bool(hit.get("approx", False))
-            cache.setdefault(geo_key(s), {
-                "lat": float(s["lat"]), "lng": float(s["lng"]), "approx": s["approx"],
-                "source": "existing-html", "query": geocode_query(s),
-            })
-        else:
-            missing.append(s)
-    return missing
-
-
-def apply_city_fallback(schools: list[dict[str, Any]], existing: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    _exact, _by_name, _by_name_only, by_city = geo_indexes(existing + [s for s in schools if s.get("lat") is not None])
-    missing = []
-    for s in schools:
-        if s.get("lat") is not None and s.get("lng") is not None:
-            continue
-        city_hits = by_city.get(norm(s["city"], s["state"], s["country"]), [])
-        if city_hits:
-            s["lat"] = round(sum(float(x["lat"]) for x in city_hits) / len(city_hits), 4)
-            s["lng"] = round(sum(float(x["lng"]) for x in city_hits) / len(city_hits), 4)
-            s["approx"] = True
-        else:
-            missing.append(s)
-    return missing
-
-
-def geocode_one_nominatim(s: dict[str, Any], user_agent: str) -> dict[str, Any] | None:
-    query = geocode_query(s)
-    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({
-        "q": query,
-        "format": "jsonv2",
-        "limit": "1",
-        "addressdetails": "0",
-    })
-    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        rows = json.loads(resp.read().decode("utf-8"))
-    if not rows:
-        return None
-    row = rows[0]
-    return {
-        "lat": round(float(row["lat"]), 6),
-        "lng": round(float(row["lon"]), 6),
-        "approx": False,
-        "source": "nominatim",
-        "query": query,
-        "display_name": row.get("display_name", ""),
+def dedupe_schools(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # Source-backed aliases: the Utah note identifies Tonaquint as the old name;
+    # the Singapore references identify the same schools. Scope to their locality.
+    aliases = {
+        ("Tonaquint Intermediate", "USA", "St. George"): "Dixie Intermediate",
+        ("Tonaquint Intermediate School", "USA", "St. George"): "Dixie Intermediate",
+        ("St. Joseph's Institution", "Singapore", ""): "St. Joseph's Institution International",
+        ("Chinese International School", "Singapore", ""): "Hillside World Academy",
     }
+    groups = {}
+    for school in rows:
+        name, city, country = school["name"], school["city"], school["country"]
+        alias = aliases.get((name, country, city), name)
+        # Singapore is both city and country; the alias rows omit the city.
+        if country == "Singapore" and not city and alias in {
+            "Canadian International School", "Hillside World Academy",
+            "St. Joseph's Institution International",
+        }:
+            city = country
+        key = (school["language"], norm(alias, school["address"], city, school["state"], school["zip"], country))
+        prev = groups.get(key)
+        if prev is None:
+            groups[key] = school.copy()
+            continue
+        # Prefer the canonical spelling and richer locality, while backfilling
+        # blank fields. Do not overwrite contradictory nonblank source values.
+        if (name == alias, bool(school["city"])) > (prev["name"] == alias, bool(prev["city"])):
+            groups[key] = school.copy()
+            school = prev
+        for field, value in school.items():
+            if not groups[key].get(field) and value:
+                groups[key][field] = value
+    return list(groups.values())
 
 
-def geocode_missing(schools: list[dict[str, Any]], cache: dict[str, dict[str, Any]], user_agent: str, delay: float) -> list[dict[str, Any]]:
-    still_missing = []
-    candidates = [s for s in schools if s.get("lat") is None or s.get("lng") is None]
-    for i, s in enumerate(candidates, 1):
-        print(f"Geocoding {i}/{len(candidates)}: {s['name']} — {geocode_query(s)}", file=sys.stderr)
-        try:
-            hit = geocode_one_nominatim(s, user_agent)
-        except Exception as e:
-            print(f"  geocode error: {e}", file=sys.stderr)
-            hit = None
-        if hit:
-            cache[geo_key(s)] = hit
+def attach_known_geo(schools: list[dict[str, Any]], existing: list[dict[str, Any]], cache: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    seed_cache_from_existing(cache, existing)
+    # Four workbook renames with unchanged street, city, state and ZIP.
+    # Use full keys so later moves never inherit the old pin.
+    renames = {
+        "buckeye union mandarin immersion charter school elementary|7701 silva valley parkway|el dorado hills|ca|95762|usa": "buckey union mandarin immersion charter school",
+        "bayside academy|2025 kehoe ave|san mateo|ca|94403 1061|usa": "bayside s t e m academy",
+        "guy b phillips middle school|606 north estes drive|chapel hill|nc|27514|usa": "phillips middle school",
+        "o b gates elementary school|10001 courthouse road|chesterfield|va|23832|usa": "gates elementary",
+    }
+    missing = []
+    for s in schools:
+        key = geo_key(s)
+        hit = cache.get(key)
+        if hit is None and key in renames:
+            old_key = renames[key] + "|" + key.split("|", 1)[1]
+            inherited = cache.get(old_key)
+            if inherited:
+                hit = {**inherited, "source": "same-campus rename", "previous_key": old_key, "query": geocode_query(s)}
+        if hit and -90 <= hit["lat"] <= 90 and -180 <= hit["lng"] <= 180:
             apply_geo_hit(s, hit)
-            print(f"  -> {hit['lat']}, {hit['lng']} ({hit.get('display_name', '')})", file=sys.stderr)
+            cache.setdefault(key, hit)
         else:
-            still_missing.append(s)
-            print("  -> no result", file=sys.stderr)
-        if i < len(candidates):
-            time.sleep(delay)
-    return still_missing
+            missing.append(s)
+    return missing
+
+
 
 
 def make_city_labels(schools: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -323,36 +286,32 @@ def main() -> int:
     ap.add_argument("--schools-json", type=Path, default=Path("data/schools.json"))
     ap.add_argument("--labels-json", type=Path, default=Path("data/labels.json"))
     ap.add_argument("--geocode-cache", type=Path, default=Path("data/geocodes.json"))
-    ap.add_argument("--geocode-missing", dest="geocode_missing", action="store_true", default=True, help="Fetch missing coordinates from Nominatim/OpenStreetMap (default)")
-    ap.add_argument("--no-geocode-missing", dest="geocode_missing", action="store_false", help="Do not fetch missing coordinates; only use cache/existing HTML")
-    ap.add_argument("--geocode-delay", type=float, default=1.1, help="Seconds between Nominatim requests")
-    ap.add_argument("--user-agent", default="chinese-immersion-atlas/1.0", help="User-Agent for Nominatim requests")
+    ap.add_argument("--no-geocode-missing", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--allow-missing-geo", action="store_true")
     args = ap.parse_args()
 
     existing, labels = read_existing(args.html, args.schools_json, args.labels_json)
     cache = load_geocode_cache(args.geocode_cache)
-    seed_cache_from_existing(cache, existing)
 
     wb = load_workbook(args.spreadsheet, read_only=True, data_only=True)
-    schools = parse_us(wb["MIP List"]) + parse_international(wb["International"]) + parse_cantonese(wb["Cantonese"])
+    try:
+        rows = parse_us(wb["MIP List"]) + parse_international(wb["International"]) + parse_cantonese(wb["Cantonese"])
+    finally:
+        wb.close()
+    schools = dedupe_schools(rows)
     missing = attach_known_geo(schools, existing, cache)
-    if missing and args.geocode_missing:
-        geocode_missing(schools, cache, args.user_agent, args.geocode_delay)
-    missing = apply_city_fallback(schools, existing)
+    if missing:
+        print(f"Missing coordinates for {len(missing)} schools:", file=sys.stderr)
+        for s in missing:
+            print(f"- {geocode_query(s)}", file=sys.stderr)
+        if not args.allow_missing_geo:
+            print("No files changed. Add reviewed cache entries or use --allow-missing-geo.", file=sys.stderr)
+            return 2
 
-    if missing and not args.allow_missing_geo:
-        print(f"Missing geo for {len(missing)} schools; HTML not changed:", file=sys.stderr)
-        for s in missing[:25]:
-            print(f"- {s['name']} ({s.get('city')}, {s.get('state')}, {s.get('country')})", file=sys.stderr)
-        if len(missing) > 25:
-            print(f"... and {len(missing)-25} more", file=sys.stderr)
-        print("Rerun with --geocode-missing, add entries to data/geocodes.json, or rerun with --allow-missing-geo.", file=sys.stderr)
-        return 2
-
-    schools = [{k: s[k] for k in FIELDS} for s in schools if s.get("lat") is not None and s.get("lng") is not None]
+    schools = [{k: s[k] for k in FIELDS + ["notes"] if k in s} for s in schools]
     labels["cities"] = make_city_labels(schools)
+    print(f"Deduplicated {len(rows) - len(schools)} source rows")
 
     print(f"Parsed {len(schools)} schools ({Counter(s['language'] for s in schools)})")
     print(f"Missing geo: {len(missing)}")

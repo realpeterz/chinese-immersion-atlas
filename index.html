@@ -186,7 +186,8 @@
   .item{display:block;width:100%;padding:11px 16px;border:0;border-bottom:1px solid var(--line);
     background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
     transition:background .12s;position:relative}
-  .item:hover,.item:focus-visible{background:rgba(194,64,28,.06)}
+  .item.unplaced{cursor:default}
+  .item:not(.unplaced):hover,.item:focus-visible{background:rgba(194,64,28,.06)}
   .item:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px}
   .item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lang,var(--cinnabar))}
   .item .nm{display:block;font-weight:500;font-size:14px;line-height:1.25;margin-bottom:2px;
@@ -250,7 +251,7 @@
       <h1>Chinese Immersion <em>Atlas</em></h1>
       <div class="sub">Mandarin &amp; Cantonese dual-language schools, mapped from the MIP directory</div>
     </div>
-    <div class="count" role="status"><b id="cnt">—</b><span>schools shown</span></div>
+    <div class="count" role="status"><b id="cnt">—</b><span>schools listed</span></div>
   </header>
 
   <div class="controls">
@@ -386,11 +387,12 @@ function popupHTML(s){
   const add=(k,v)=>{ if(v) dl+=`<dt>${k}</dt><dd>${esc(v)}</dd>`; };
   add('Type', s.type);
   add('Grades', s.grades);
-  if(s.mandarin) dl+=`<dt>Mandarin</dt><dd style="color:${col}">${esc(s.mandarin)} time</dd>`;
+  if(s.mandarin) dl+=`<dt>Mandarin</dt><dd style="color:${col}">${esc(s.mandarin)}</dd>`;
   add('Model', s.model);
   add('Started', s.year);
   add('Phone', s.phone);
   add('Other lang.', s.otherLang);
+  add('Source note', s.notes);
   const loc = [s.city, s.state, s.country!=='USA'?s.country:''].filter(Boolean).join(', ');
   const addr = [s.address, loc].filter(Boolean).join(' · ');
   let web='';
@@ -420,6 +422,7 @@ const cluster = L.markerClusterGroup({
 });
 
 const markers = SCHOOLS.map(s=>{
+  if(!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) return { _s: s, unplaced: true };
   const m = L.marker([s.lat, s.lng], { icon: pinIcon(s) });
   m.bindPopup(popupHTML(s), { closeButton:true, maxWidth:280 });
   m._s = s;
@@ -447,7 +450,7 @@ function passes(s){
 function apply(){
   filtered = markers.filter(m=>passes(m._s));
   cluster.clearLayers();
-  cluster.addLayers(filtered);
+  cluster.addLayers(filtered.filter(m=>!m.unplaced));
   $('cnt').textContent = filtered.length;
   $('clr').style.display = q.value ? 'block':'none';
   renderList();
@@ -464,12 +467,14 @@ function renderList(){
   const frag=document.createDocumentFragment();
   sorted.forEach(m=>{
     const s=m._s, col=s.language==='Cantonese'?C_CANTONESE:C_MANDARIN;
-    const item=document.createElement('button');
-    item.type='button'; item.className='item'; item.style.setProperty('--lang',col);
+    const item=document.createElement(m.unplaced ? 'div' : 'button');
+    if(!m.unplaced) item.type='button';
+    item.className=m.unplaced ? 'item unplaced' : 'item'; item.style.setProperty('--lang',col);
     const where=[s.city,s.state,s.country!=='USA'?s.country:''].filter(Boolean).join(', ');
     item.innerHTML=`<span class="nm">${esc(s.name)}</span>
       <span class="meta"><span>${esc(where)}</span>${s.type?`<span>${esc(s.type)}</span>`:''}${s.mandarin?`<span class="pct">${esc(s.mandarin)}</span>`:''}</span>`;
-    item.onclick=()=>{
+    if(m.unplaced) item.innerHTML += `<span class="meta"><span>No map pin${s.address ? ` · ${esc(s.address)}` : ''}</span></span>${s.notes ? `<span class="meta"><span>${esc(s.notes)}</span></span>` : ''}`;
+    else item.onclick=()=>{
       if(window.innerWidth<700) toggleList(false);
       map.flyTo([s.lat,s.lng], Math.max(map.getZoom(),11), {duration:.8});
       setTimeout(()=>{ cluster.zoomToShowLayer(m, ()=>m.openPopup()); }, 360);
