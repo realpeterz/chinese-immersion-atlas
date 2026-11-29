@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Chinese Immersion Atlas | Mandarin & Cantonese Immersion School Map</title>
 <meta name="description" content="Explore an interactive map and searchable directory of Mandarin and Cantonese immersion schools in the United States and around the world."/>
 <meta name="keywords" content="Chinese immersion schools, Mandarin immersion, Cantonese immersion, dual language schools, bilingual education, immersion school map"/>
@@ -110,6 +110,7 @@
     border-bottom:1px solid var(--line);
     padding:9px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
   }
+  .primary-controls{display:contents}
   .search{position:relative;flex:1 1 200px;min-width:150px}
   .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);
     width:15px;height:15px;stroke:var(--ink-soft);pointer-events:none}
@@ -143,6 +144,12 @@
   /* ---------- Map + stage ---------- */
   .stage{position:relative;flex:1 1 auto;min-height:0}
   #map{position:absolute;inset:0;background:var(--ocean)}
+  .atlas-error{position:absolute;z-index:650;top:12px;left:12px;right:12px;
+    max-width:32rem;padding:12px;border:1px solid var(--line);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-size:14px}
+  .atlas-error p{margin:0 0 8px}
+  .atlas-error button{font:inherit}
+  .atlas-error:not([hidden]) ~ .legend{display:none}
   .leaflet-container{font-family:var(--san);background:var(--ocean)}
 
   /* legend */
@@ -172,16 +179,19 @@
   #list.open{transform:translateX(0)}
   .list-head{padding:13px 16px 10px;border-bottom:1px solid var(--line);
     display:flex;align-items:baseline;gap:8px}
-  .list-head h3{font-family:var(--serif);font-weight:600;font-size:17px;margin:0}
+  .list-head h2{font-family:var(--serif);font-weight:600;font-size:17px;margin:0}
   .list-head .n{font-size:12px;color:var(--ink-soft)}
   .list-head .x{margin-left:auto;border:0;background:transparent;font-size:22px;
     line-height:1;color:var(--ink-soft);cursor:pointer;padding:0 2px}
   .list-scroll{overflow-y:auto;flex:1;overscroll-behavior:contain}
-  .item{padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;
+  .item{display:block;width:100%;padding:11px 16px;border:0;border-bottom:1px solid var(--line);
+    background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;
     transition:background .12s;position:relative}
-  .item:hover{background:rgba(194,64,28,.06)}
+  .item.unplaced{cursor:default}
+  .item:not(.unplaced):hover,.item:focus-visible{background:rgba(194,64,28,.06)}
+  .item:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px}
   .item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lang,var(--cinnabar))}
-  .item .nm{font-weight:500;font-size:14px;line-height:1.25;margin-bottom:2px;
+  .item .nm{display:block;font-weight:500;font-size:14px;line-height:1.25;margin-bottom:2px;
     padding-left:6px}
   .item .meta{font-size:12px;color:var(--ink-soft);padding-left:6px;
     display:flex;flex-wrap:wrap;gap:4px 9px}
@@ -219,11 +229,43 @@
   .pin{filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 
   @media(max-width:560px){
-    h1{font-size:19px} .seal{width:36px;height:36px;font-size:22px}
-    .sub{display:none} .count b{font-size:22px}
-    .legend{bottom:14px;left:10px;padding:8px 10px;font-size:11px}
-    .controls{padding:8px 10px;gap:6px}
-    select{flex:1 1 auto}
+    #app{height:100dvh}
+    header{padding:7px 10px;gap:8px}
+    h1{font-size:19px;line-height:1.1;white-space:normal}
+    .seal{width:34px;height:34px;font-size:21px}
+    .sub{display:none}
+    .count b{font-size:22px}
+    .count span{font-size:9px;letter-spacing:.08em}
+    .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      padding:6px 10px;gap:6px;align-items:stretch}
+    .primary-controls{display:flex;grid-column:1/-1;gap:6px}
+    .controls #listBtn{flex:none;min-height:44px}
+    .search{flex:1;min-width:0}
+    .search input,.controls select{min-height:44px;font-size:16px}
+    .search input{padding-right:44px}
+    .search input::-webkit-search-cancel-button{appearance:none}
+    .search .clr{right:0;width:44px;height:44px;font-size:21px}
+    .controls select{width:100%;min-width:0;padding:6px 23px 6px 8px;background-position:right 8px center}
+    #map{z-index:0}
+    .legend{bottom:24px;left:8px;padding:5px 8px;font-size:11px;line-height:1.3;pointer-events:none}
+    .legend h4{margin-bottom:3px}
+    .legend .row+.row{margin-top:3px}
+    .legend .dot{width:10px;height:10px}
+    #list{width:100%;max-width:none;border-right:0}
+    .list-head{align-items:center;padding:2px 8px 2px 16px}
+    .list-head .x{width:44px;height:44px}
+    .item{min-height:48px}
+    .leaflet-popup-content{max-width:calc(100vw - 64px);overflow-wrap:anywhere}
+  }
+  @media(max-width:560px), (pointer:coarse){
+    .leaflet-touch .leaflet-bar a, .leaflet-control-layers-toggle{
+      width:44px!important;height:44px!important;line-height:44px!important}
+    .leaflet-container a.leaflet-popup-close-button{width:44px;height:44px;line-height:36px}
+    .pop .lang{margin-right:32px}
+    .pop h3{margin-right:18px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #list{transition:none}
   }
 </style>
 </head>
@@ -242,19 +284,27 @@
       <h1>Chinese Immersion <em>Atlas</em></h1>
       <div class="sub">Mandarin &amp; Cantonese dual-language schools, mapped from the MIP directory</div>
     </div>
-    <div class="count"><b id="cnt">0</b><span>schools shown</span></div>
+    <div class="count" role="status"><b id="cnt">—</b><span>schools listed</span></div>
   </header>
 
   <div class="controls">
-    <button class="btn" id="listBtn" title="Browse list">
-      <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      List
-    </button>
-    <div class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="Search school, city, state…" autocomplete="off"/>
-      <button class="clr" id="clr" aria-label="clear">×</button>
+    <div class="primary-controls">
+      <button class="btn" id="listBtn" aria-controls="list" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        List
+      </button>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" aria-label="Search schools" placeholder="Search school, city, state…" autocomplete="off"/>
+        <button class="clr" id="clr" aria-label="Clear search">×</button>
+      </div>
     </div>
+    <select id="level" aria-label="School level">
+      <option value="">All levels</option>
+      <option value="elementary">Elementary</option>
+      <option value="middle">Middle school</option>
+      <option value="high">High school</option>
+    </select>
     <select id="scope" aria-label="Region">
       <option value="">All regions</option>
       <option value="USA">United States</option>
@@ -275,11 +325,15 @@
 
   <div class="stage">
     <div id="map"></div>
+    <div class="atlas-error" id="atlasError" hidden>
+      <p id="atlasErrorMessage" role="alert"></p>
+      <button id="atlasRetry" type="button">Reload atlas</button>
+    </div>
 
-    <aside id="list">
+    <aside id="list" aria-labelledby="listTitle" inert>
       <div class="list-head">
-        <h3>Schools</h3><span class="n" id="listN"></span>
-        <button class="x" id="listX" aria-label="close">×</button>
+        <h2 id="listTitle">Schools</h2><span class="n" id="listN"></span>
+        <button class="x" id="listX" aria-label="Close school list">×</button>
       </div>
       <div class="list-scroll" id="listScroll"></div>
     </aside>
@@ -309,60 +363,49 @@ async function loadJSON(url){
 }
 
 async function initAtlas(){
-const [SCHOOLS, LABELS] = await Promise.all([loadJSON(SCHOOLS_URL), loadJSON(LABELS_URL)]);
+const SCHOOLS = await loadJSON(SCHOOLS_URL);
+if (!Array.isArray(SCHOOLS)) throw new Error('Unexpected school data format');
 
+const startZoom = window.innerWidth <= 560 ? 3 : 4;
 const map = L.map('map', { zoomControl:false, worldCopyJump:true, minZoom:2, maxZoom:18,
   preferCanvas:true })
-  .setView([39.5, -98.3], 4);
+  .setView([39.5, -98.3], startZoom);
 L.control.zoom({ position:'topright' }).addTo(map);
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 // ---- LIVE base tiles (work when the file is opened in a normal browser) ----
-const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const CARTO_ATTR = OSM_ATTR + ' &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const baseLayers = {
-  'Streets': L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    { subdomains:'abcd', maxZoom:19, attribution:CARTO_ATTR }),
-  'Light': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    { subdomains:'abcd', maxZoom:19, attribution:CARTO_ATTR }),
-  'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     { maxZoom:19, attribution:OSM_ATTR }),
 };
-const primary = baseLayers['Streets'];
+const primary = baseLayers['OpenStreetMap'];
 primary.addTo(map);
 L.control.layers(baseLayers, null, { position:'topright', collapsed:true }).addTo(map);
 
-// ---- OFFLINE fallback: embedded outlines + labels, shown only if tiles can't load ----
-// (keeps the map usable inside sandboxes or with no internet)
-let tileOkCount = 0, tileErrCount = 0, fallbackShown = false, decided = false;
-function showFallback(){
-  if (fallbackShown || decided) return;
-  decided = true; fallbackShown = true;
-  const r = L.canvas({ padding:0.5 });
-  L.geoJSON(WORLD, { renderer:r, interactive:false, pane:'tilePane',
-    style:{ fillColor:cssVar('--land'), fillOpacity:1, color:cssVar('--border'), weight:1 } }).addTo(map);
-  L.geoJSON(STATES, { renderer:r, interactive:false, pane:'tilePane',
-    style:{ fill:false, color:cssVar('--stateline'), weight:0.8, opacity:1 } }).addTo(map);
-  map.attributionControl.addAttribution('Boundaries &copy; <a href="https://www.naturalearthdata.com">Natural Earth</a>');
+// Missing raster tiles reveal these local boundaries in every viewport.
+const pane = 'atlasBoundaryPane';
+const underlay = map.createPane(pane);
+underlay.style.zIndex = '190'; // Leaflet's tile pane is at 200.
+underlay.style.pointerEvents = 'none';
+const r = L.canvas({ pane, padding:0.5 });
+L.geoJSON(WORLD, { renderer:r, interactive:false,
+  style:{ fillColor:cssVar('--land'), fillOpacity:1, color:cssVar('--border'), weight:1 } }).addTo(map);
+L.geoJSON(STATES, { renderer:r, interactive:false,
+  style:{ fill:false, color:cssVar('--stateline'), weight:0.8, opacity:1 } }).addTo(map);
+map.attributionControl.addAttribution('Boundaries &copy; <a href="https://www.naturalearthdata.com">Natural Earth</a>');
 
-  const lbl = (o, cls, inner) => L.marker([o.lat,o.lng], { interactive:false, keyboard:false,
+// Fallback labels are optional and do not block the school map.
+loadJSON(LABELS_URL).then(LABELS=>{
+  const lbl = (o, cls, inner) => L.marker([o.lat,o.lng], { pane, interactive:false, keyboard:false,
     icon: L.divIcon({ className:cls, html:inner, iconSize:[0,0] }) });
-  const countryLayer = L.layerGroup(LABELS.countries.map(o=>lbl(o,'lbl-country',`<span>${o.name}</span>`)));
-  const stateLayer   = L.layerGroup(LABELS.states.map(o=>lbl(o,'lbl-state',`<span>${o.name}</span>`)));
-  const cityLayer    = L.layerGroup(LABELS.cities.map(o=>lbl(o,'lbl-city',`<i></i><b>${o.name}</b>`)));
+  const countryLayer = L.layerGroup(LABELS.countries.map(o=>lbl(o,'lbl-country',`<span>${esc(o.name)}</span>`)));
+  const stateLayer   = L.layerGroup(LABELS.states.map(o=>lbl(o,'lbl-state',`<span>${esc(o.name)}</span>`)));
+  const cityLayer    = L.layerGroup(LABELS.cities.map(o=>lbl(o,'lbl-city',`<i></i><b>${esc(o.name)}</b>`)));
   const tog = (layer,on)=>{ const h=map.hasLayer(layer); if(on&&!h)layer.addTo(map); else if(!on&&h)map.removeLayer(layer); };
   const sync = ()=>{ const z=map.getZoom(); tog(countryLayer,z<=5); tog(stateLayer,z>=5&&z<=8); tog(cityLayer,z>=6); };
   map.on('zoomend', sync); sync();
-}
-// A real, successfully-rendered tile fires 'tileload'. A blocked/failed one fires 'tileerror'.
-// 'load' is NOT a success signal (it fires after tiles settle, even on error).
-Object.values(baseLayers).forEach(t=>{
-  t.on('tileload', ()=>{ tileOkCount++; decided = true; });   // tiles work -> never fall back
-  t.on('tileerror', ()=>{ tileErrCount++;
-    setTimeout(()=>{ if(tileOkCount === 0) showFallback(); }, 1200); });
-});
-// safety net: if after 4s not a single tile rendered, use the offline basemap
-setTimeout(()=>{ if(tileOkCount === 0) showFallback(); }, 4000);
+}).catch(err=>console.warn('Could not load optional map labels.',err));
 
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
@@ -386,11 +429,12 @@ function popupHTML(s){
   const add=(k,v)=>{ if(v) dl+=`<dt>${k}</dt><dd>${esc(v)}</dd>`; };
   add('Type', s.type);
   add('Grades', s.grades);
-  if(s.mandarin) dl+=`<dt>Mandarin</dt><dd style="color:${col}">${esc(s.mandarin)} time</dd>`;
+  if(s.mandarin) dl+=`<dt>Mandarin</dt><dd style="color:${col}">${esc(s.mandarin)}</dd>`;
   add('Model', s.model);
   add('Started', s.year);
   add('Phone', s.phone);
   add('Other lang.', s.otherLang);
+  add('Source note', s.notes);
   const loc = [s.city, s.state, s.country!=='USA'?s.country:''].filter(Boolean).join(', ');
   const addr = [s.address, loc].filter(Boolean).join(' · ');
   let web='';
@@ -420,6 +464,7 @@ const cluster = L.markerClusterGroup({
 });
 
 const markers = SCHOOLS.map(s=>{
+  if(!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) return { _s: s, unplaced: true };
   const m = L.marker([s.lat, s.lng], { icon: pinIcon(s) });
   m.bindPopup(popupHTML(s), { closeButton:true, maxWidth:280 });
   m._s = s;
@@ -428,7 +473,17 @@ const markers = SCHOOLS.map(s=>{
 
 // ---- filtering ----
 const $=id=>document.getElementById(id);
-const q=$('q'), scope=$('scope'), lang=$('lang'), typeF=$('type');
+const q=$('q'), scope=$('scope'), lang=$('lang'), typeF=$('type'), level=$('level');
+// Grade 0 in the directory means kindergarten. Bands overlap school ranges.
+const levelBands = { elementary:[0,5], middle:[6,8], high:[9,12] };
+const gradeRange = /^(k|\d{1,2})(?:st|nd|rd|th)?(?:\s*[-–—]\s*(k|\d{1,2})(?:st|nd|rd|th)?)?$/i;
+function matchesLevel(grades, [min, max]){
+  const match = typeof grades === "string" && grades.trim().match(gradeRange);
+  if(!match) return false;
+  const toGrade = grade => /^k$/i.test(grade) ? 0 : Number(grade);
+  const first = toGrade(match[1]), last = toGrade(match[2] || match[1]);
+  return first <= last && last <= 12 && first <= max && last >= min;
+}
 let filtered = markers;
 
 function passes(s){
@@ -437,6 +492,7 @@ function passes(s){
   if(scope.value==='INTL' && s.country==='USA') return false;
   if(lang.value && s.language!==lang.value) return false;
   if(typeF.value && s.type!==typeF.value) return false;
+  if(level.value && !matchesLevel(s.grades, levelBands[level.value])) return false;
   if(term){
     const hay=(s.name+' '+s.city+' '+s.state+' '+s.country+' '+s.district).toLowerCase();
     if(!hay.includes(term)) return false;
@@ -447,7 +503,7 @@ function passes(s){
 function apply(){
   filtered = markers.filter(m=>passes(m._s));
   cluster.clearLayers();
-  cluster.addLayers(filtered);
+  cluster.addLayers(filtered.filter(m=>!m.unplaced));
   $('cnt').textContent = filtered.length;
   $('clr').style.display = q.value ? 'block':'none';
   renderList();
@@ -456,48 +512,65 @@ function apply(){
 map.addLayer(cluster);
 
 // ---- list drawer ----
-const listEl=$('list'), scrollEl=$('listScroll');
+const listEl=$('list'), scrollEl=$('listScroll'), listBtn=$('listBtn'), listX=$('listX');
 function renderList(){
   $('listN').textContent = `(${filtered.length})`;
-  if(!filtered.length){ scrollEl.innerHTML='<div class="empty">No schools match these filters.<br>Try clearing the search.</div>'; return; }
+  if(!filtered.length){ scrollEl.innerHTML='<div class="empty">No schools match these filters.<br>Try adjusting your search or filters.</div>'; return; }
   const sorted=[...filtered].sort((a,b)=>a._s.name.localeCompare(b._s.name));
   const frag=document.createDocumentFragment();
   sorted.forEach(m=>{
     const s=m._s, col=s.language==='Cantonese'?C_CANTONESE:C_MANDARIN;
-    const div=document.createElement('div');
-    div.className='item'; div.style.setProperty('--lang',col);
+    const item=document.createElement(m.unplaced ? 'div' : 'button');
+    if(!m.unplaced) item.type='button';
+    item.className=m.unplaced ? 'item unplaced' : 'item'; item.style.setProperty('--lang',col);
     const where=[s.city,s.state,s.country!=='USA'?s.country:''].filter(Boolean).join(', ');
-    div.innerHTML=`<div class="nm">${esc(s.name)}</div>
-      <div class="meta"><span>${esc(where)}</span>${s.type?`<span>${esc(s.type)}</span>`:''}${s.mandarin?`<span class="pct">${esc(s.mandarin)}</span>`:''}</div>`;
-    div.onclick=()=>{
+    item.innerHTML=`<span class="nm">${esc(s.name)}</span>
+      <span class="meta"><span>${esc(where)}</span>${s.type?`<span>${esc(s.type)}</span>`:''}${s.mandarin?`<span class="pct">${esc(s.mandarin)}</span>`:''}</span>`;
+    if(m.unplaced) item.innerHTML += `<span class="meta"><span>No map pin${s.address ? ` · ${esc(s.address)}` : ''}</span></span>${s.notes ? `<span class="meta"><span>${esc(s.notes)}</span></span>` : ''}`;
+    else item.onclick=()=>{
       if(window.innerWidth<700) toggleList(false);
       map.flyTo([s.lat,s.lng], Math.max(map.getZoom(),11), {duration:.8});
       setTimeout(()=>{ cluster.zoomToShowLayer(m, ()=>m.openPopup()); }, 360);
     };
-    frag.appendChild(div);
+    frag.appendChild(item);
   });
   scrollEl.innerHTML=''; scrollEl.appendChild(frag);
 }
 function toggleList(force){
-  const open = force===undefined ? !listEl.classList.contains('open') : force;
+  const wasOpen = !listEl.inert;
+  const open = force===undefined ? !wasOpen : force;
+  if(open===wasOpen) return;
+  listBtn.setAttribute('aria-expanded', String(open));
+  listBtn.classList.toggle('active', open);
+  if(!open) listBtn.focus();
+  listEl.inert = !open;
   listEl.classList.toggle('open', open);
-  $('listBtn').classList.toggle('active', open);
+  if(open) listX.focus();
 }
-$('listBtn').onclick=()=>toggleList();
-$('listX').onclick=()=>toggleList(false);
+listBtn.onclick=()=>toggleList();
+listX.onclick=()=>toggleList(false);
+listEl.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    e.preventDefault();
+    toggleList(false);
+  }
+});
 
-[q,scope,lang,typeF].forEach(el=>el.addEventListener('input',apply));
+[q,scope,lang,typeF,level].forEach(el=>el.addEventListener('input',apply));
 $('clr').onclick=()=>{ q.value=''; apply(); q.focus(); };
 
 apply();
-// fit to US on load (where the bulk is) but keep world visible
-map.setView([39.5,-98.3], 4);
 }
 
+document.getElementById('atlasRetry').onclick=()=>window.location.reload();
 initAtlas().catch(err=>{
   console.error(err);
-  document.getElementById('cnt').textContent = '0';
-  document.getElementById('listScroll').innerHTML = `<div class="empty">Could not load school data.<br>Serve this folder locally with <code>python3 -m http.server 8000</code>.</div>`;
+  const get = id => document.getElementById(id);
+  get('cnt').textContent = '—';
+  get('map').hidden = true;
+  for(const id of ['listBtn','q','clr','scope','lang','type','level']) get(id).disabled = true;
+  get('atlasError').hidden = false;
+  get('atlasErrorMessage').textContent = 'Could not load the atlas. Reload this page to try again.';
 });
 </script>
 </body>

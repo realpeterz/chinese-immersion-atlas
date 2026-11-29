@@ -272,6 +272,14 @@
     "query": "Bayard Rustin Elementary School, 332 W. Edmonston Drive, Rockville, MD, 20852, USA",
     "source": "existing-html"
   },
+  "bayside academy|2025 kehoe ave|san mateo|ca|94403 1061|usa": {
+    "approx": false,
+    "lat": 37.5407,
+    "lng": -122.3042,
+    "previous_key": "bayside s t e m academy|2025 kehoe ave|san mateo|ca|94403 1061|usa",
+    "query": "Bayside Academy, 2025 Kehoe Ave, San Mateo, CA, 94403-1061, USA",
+    "source": "same-campus rename"
+  },
   "bayside s t e m academy|2025 kehoe ave|san mateo|ca|94403 1061|usa": {
     "approx": false,
     "lat": 37.5407,
@@ -439,6 +447,14 @@
     "lng": -121.0755,
     "query": "Buckey Union Mandarin Immersion Charter School, 7701 Silva Valley Parkway, El Dorado Hills, CA, 95762, USA",
     "source": "existing-html"
+  },
+  "buckeye union mandarin immersion charter school elementary|7701 silva valley parkway|el dorado hills|ca|95762|usa": {
+    "approx": false,
+    "lat": 38.6827,
+    "lng": -121.0755,
+    "previous_key": "buckey union mandarin immersion charter school|7701 silva valley parkway|el dorado hills|ca|95762|usa",
+    "query": "Buckeye Union Mandarin Immersion Charter School - Elementary, 7701 Silva Valley Parkway, El Dorado Hills, CA, 95762, USA",
+    "source": "same-campus rename"
   },
   "butler middle school|7530 s 2700 e|cottonwood heights|ut|84121 6228|usa": {
     "approx": false,
@@ -1223,6 +1239,14 @@
     "lng": -94.2152,
     "query": "Guang Ming Academy (Madison Elementary), 2805 9th St North, Saint Cloud, MN, 56303-2301, USA",
     "source": "existing-html"
+  },
+  "guy b phillips middle school|606 north estes drive|chapel hill|nc|27514|usa": {
+    "approx": false,
+    "lat": 35.9671,
+    "lng": -79.0409,
+    "previous_key": "phillips middle school|606 north estes drive|chapel hill|nc|27514|usa",
+    "query": "Guy B. Phillips Middle School, 606 North Estes Drive, Chapel Hill, NC, 27514, USA",
+    "source": "same-campus rename"
   },
   "h l n chinese immersion elementary school|2200 bailey hill road|eugene|or|97405|usa": {
     "approx": false,
@@ -2140,6 +2164,14 @@
     "lng": -85.5999,
     "query": "Northern Trails School, 3777 Leonard St. NE, Grand Rapids, MI, 49525, USA",
     "source": "existing-html"
+  },
+  "o b gates elementary school|10001 courthouse road|chesterfield|va|23832|usa": {
+    "approx": false,
+    "lat": 37.4088,
+    "lng": -77.6085,
+    "previous_key": "gates elementary|10001 courthouse road|chesterfield|va|23832|usa",
+    "query": "O.B. Gates Elementary School, 10001 Courthouse Road, Chesterfield, VA, 23832, USA",
+    "source": "same-campus rename"
   },
   "oakbrook elementary school|12060 greenway dr|sterling heights|mi|48312 2173|usa": {
     "approx": false,

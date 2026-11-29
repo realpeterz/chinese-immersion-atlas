@@ -1,5 +1,36 @@
 Mandarin Immersion Parents Council full Mandarin immersion school list:
 https://miparentscouncil.org/full-mandarin-immersion-school-list/
 
-Downloaded spreadsheet:
+Current edition: October 1, 2026 (publisher page and workbook checked November 28, 2026).
+https://miparentscouncil.org/wp-content/uploads/2026/10/mip-list-oct-1-2026.xlsx
+SHA-256: f99579783507238c4f5236d7a08a03fac47bb1dcb44ef0297129e68f2b7cb89e
+
+Previous edition (retained for comparison):
 https://miparentscouncil.org/wp-content/uploads/2026/01/mip-list-2026-1-17-1.xlsx
+
+October refresh: 493 workbook rows → 489 directory records after four merges:
+Dixie Intermediate / Tonaquint Intermediate (workbook identifies the former
+name), and three Singapore duplicates (Canadian International School,
+St. Joseph’s Institution International, and Hillside World Academy). School
+No. 28 in Buenos Aires is a possible duplicate; the rows disagree on school
+type and do not establish an address, so they remain separate.
+
+The previous directory had 466 rows (460 Mandarin, six Cantonese); the new
+directory has 483 Mandarin and six Cantonese entries. Counts describe source
+program records, not independently confirmed active campuses. Publisher notes
+and workbook can differ: the page says Wooten replaced Reilly, but the
+workbook still lists Reilly and does not include Wooten. Historical and
+phasing-out records remain with workbook notes.
+
+Coordinates: 420 retained records matched the existing cache exactly and
+four same-address renames retained their inherited points (Buckeye Union
+Elementary, Bayside, Guy B. Phillips, and O.B. Gates). These are not new
+geocodes or independent campus verification. Older data includes rough and
+shared points even where not labeled approximate. The other 65 entries have
+no pin; rerun ingestion to list them with workbook addresses. The workbook
+contains no coordinate columns, and school links were insufficient to verify
+pins. Some addresses are incomplete or contradictory, including the planned
+Maryland charter, the two campuses combined into one Lakes International
+record, and Dixie Middle School. Verify school/district addresses and match
+them to authoritative address points before adding coordinates. Do not copy
+a point for a changed campus, reuse a city centroid, or map a mailing address.

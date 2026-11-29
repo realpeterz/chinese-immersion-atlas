@@ -330,15 +330,15 @@
   ],
   "cities": [
     {
-      "name": "San Francisco",
-      "lat": 37.756,
-      "lng": -122.444,
-      "n": 14
-    },
-    {
       "name": "Edmonton, Alberta,",
       "lat": 53.546,
       "lng": -113.494,
+      "n": 13
+    },
+    {
+      "name": "San Francisco",
+      "lat": 37.759,
+      "lng": -122.441,
       "n": 13
     },
     {
@@ -352,18 +352,6 @@
       "lat": 34.053,
       "lng": -118.305,
       "n": 7
-    },
-    {
-      "name": "St. George",
-      "lat": 37.237,
-      "lng": -113.756,
-      "n": 7
-    },
-    {
-      "name": "Lakeside",
-      "lat": 32.903,
-      "lng": -116.865,
-      "n": 6
     },
     {
       "name": "South Jordan",
@@ -390,21 +378,9 @@
       "n": 5
     },
     {
-      "name": "New York",
-      "lat": 40.737,
-      "lng": -73.989,
-      "n": 5
-    },
-    {
       "name": "Riverton",
       "lat": 40.48,
       "lng": -111.988,
-      "n": 5
-    },
-    {
-      "name": "San Jose",
-      "lat": 37.346,
-      "lng": -121.911,
       "n": 5
     },
     {
@@ -414,27 +390,9 @@
       "n": 4
     },
     {
-      "name": "Bellevue",
-      "lat": 47.57,
-      "lng": -122.156,
-      "n": 4
-    },
-    {
-      "name": "Brooklyn",
-      "lat": 40.642,
-      "lng": -74.006,
-      "n": 4
-    },
-    {
       "name": "Hurricane",
       "lat": 37.25,
       "lng": -113.195,
-      "n": 4
-    },
-    {
-      "name": "Irvine",
-      "lat": 33.693,
-      "lng": -117.792,
       "n": 4
     },
     {
@@ -456,9 +414,9 @@
       "n": 4
     },
     {
-      "name": "Seattle",
-      "lat": 47.554,
-      "lng": -122.323,
+      "name": "San Jose",
+      "lat": 37.33,
+      "lng": -121.932,
       "n": 4
     },
     {
@@ -468,21 +426,9 @@
       "n": 4
     },
     {
-      "name": "Townsend",
-      "lat": 39.374,
-      "lng": -75.64,
-      "n": 4
-    },
-    {
-      "name": "Washington",
-      "lat": 38.925,
-      "lng": -76.976,
-      "n": 4
-    },
-    {
-      "name": "Washington",
-      "lat": 37.132,
-      "lng": -113.489,
+      "name": "St. George",
+      "lat": 37.215,
+      "lng": -113.73,
       "n": 4
     },
     {
@@ -510,9 +456,21 @@
       "n": 3
     },
     {
+      "name": "Bellevue",
+      "lat": 47.575,
+      "lng": -122.158,
+      "n": 3
+    },
+    {
       "name": "Berkeley",
       "lat": 37.868,
       "lng": -122.285,
+      "n": 3
+    },
+    {
+      "name": "Brooklyn",
+      "lat": 40.637,
+      "lng": -74.008,
       "n": 3
     },
     {
@@ -540,27 +498,9 @@
       "n": 3
     },
     {
-      "name": "Denver",
-      "lat": 39.736,
-      "lng": -104.924,
-      "n": 3
-    },
-    {
       "name": "Draper",
       "lat": 40.493,
       "lng": -111.87,
-      "n": 3
-    },
-    {
-      "name": "Excelsior",
-      "lat": 40.012,
-      "lng": -93.08,
-      "n": 3
-    },
-    {
-      "name": "Flushing",
-      "lat": 40.761,
-      "lng": -73.826,
       "n": 3
     },
     {
@@ -576,9 +516,21 @@
       "n": 3
     },
     {
-      "name": "Hopkins",
-      "lat": 44.952,
-      "lng": -93.436,
+      "name": "Irvine",
+      "lat": 33.694,
+      "lng": -117.792,
+      "n": 3
+    },
+    {
+      "name": "Lakeside",
+      "lat": 32.903,
+      "lng": -116.865,
+      "n": 3
+    },
+    {
+      "name": "New York",
+      "lat": 40.747,
+      "lng": -73.991,
       "n": 3
     },
     {
@@ -624,12 +576,6 @@
       "n": 3
     },
     {
-      "name": "San Mateo",
-      "lat": 37.563,
-      "lng": -122.314,
-      "n": 3
-    },
-    {
       "name": "Sandy",
       "lat": 40.585,
       "lng": -111.877,
@@ -654,6 +600,12 @@
       "n": 3
     },
     {
+      "name": "Townsend",
+      "lat": 39.374,
+      "lng": -75.64,
+      "n": 3
+    },
+    {
       "name": "Vancouver",
       "lat": 45.671,
       "lng": -122.654,
@@ -663,6 +615,18 @@
       "name": "Vancouver, BC",
       "lat": 49.283,
       "lng": -123.121,
+      "n": 3
+    },
+    {
+      "name": "Washington",
+      "lat": 38.936,
+      "lng": -76.988,
+      "n": 3
+    },
+    {
+      "name": "Washington",
+      "lat": 37.125,
+      "lng": -113.495,
       "n": 3
     },
     {
@@ -708,12 +672,6 @@
       "n": 2
     },
     {
-      "name": "Brigham City",
-      "lat": 41.511,
-      "lng": -112.143,
-      "n": 2
-    },
-    {
       "name": "Casper",
       "lat": 42.966,
       "lng": -106.807,
@@ -756,15 +714,27 @@
       "n": 2
     },
     {
+      "name": "Denver",
+      "lat": 39.739,
+      "lng": -104.93,
+      "n": 2
+    },
+    {
       "name": "Eugene",
       "lat": 43.929,
       "lng": -123.124,
       "n": 2
     },
     {
-      "name": "Forest Lake",
-      "lat": 45.262,
-      "lng": -93.014,
+      "name": "Excelsior",
+      "lat": 44.898,
+      "lng": -93.626,
+      "n": 2
+    },
+    {
+      "name": "Flushing",
+      "lat": 40.759,
+      "lng": -73.825,
       "n": 2
     },
     {
@@ -780,9 +750,9 @@
       "n": 2
     },
     {
-      "name": "Holland",
-      "lat": 42.741,
-      "lng": -86.066,
+      "name": "Hopkins",
+      "lat": 44.952,
+      "lng": -93.436,
       "n": 2
     },
     {
@@ -810,21 +780,9 @@
       "n": 2
     },
     {
-      "name": "North Ogden",
-      "lat": 41.317,
-      "lng": -111.962,
-      "n": 2
-    },
-    {
       "name": "Phoenix",
       "lat": 33.625,
       "lng": -112.006,
-      "n": 2
-    },
-    {
-      "name": "Queens",
-      "lat": 40.745,
-      "lng": -73.808,
       "n": 2
     },
     {
@@ -858,9 +816,9 @@
       "n": 2
     },
     {
-      "name": "Saint Paul",
-      "lat": 44.911,
-      "lng": -93.17,
+      "name": "San Mateo",
+      "lat": 37.557,
+      "lng": -122.312,
       "n": 2
     },
     {
@@ -873,6 +831,12 @@
       "name": "Schaumburg",
       "lat": 42.009,
       "lng": -88.093,
+      "n": 2
+    },
+    {
+      "name": "Seattle",
+      "lat": 47.562,
+      "lng": -122.302,
       "n": 2
     },
     {
@@ -927,6 +891,42 @@
       "name": "Anaheim",
       "lat": 33.826,
       "lng": -117.91,
+      "n": 1
+    },
+    {
+      "name": "Angier",
+      "lat": 35.481,
+      "lng": -78.692,
+      "n": 1
+    },
+    {
+      "name": "Anthem",
+      "lat": 33.86,
+      "lng": -112.116,
+      "n": 1
+    },
+    {
+      "name": "Azusa",
+      "lat": 34.138,
+      "lng": -117.912,
+      "n": 1
+    },
+    {
+      "name": "Beaufort",
+      "lat": 32.433,
+      "lng": -80.771,
+      "n": 1
+    },
+    {
+      "name": "Belvedere",
+      "lat": 33.524,
+      "lng": -81.942,
+      "n": 1
+    },
+    {
+      "name": "Boise",
+      "lat": 43.634,
+      "lng": -116.34,
       "n": 1
     }
   ]
