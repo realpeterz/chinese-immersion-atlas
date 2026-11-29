@@ -110,6 +110,7 @@
     border-bottom:1px solid var(--line);
     padding:9px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
   }
+  .primary-controls{display:contents}
   .search{position:relative;flex:1 1 200px;min-width:150px}
   .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);
     width:15px;height:15px;stroke:var(--ink-soft);pointer-events:none}
@@ -228,11 +229,43 @@
   .pin{filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 
   @media(max-width:560px){
-    h1{font-size:19px} .seal{width:36px;height:36px;font-size:22px}
-    .sub{display:none} .count b{font-size:22px}
-    .legend{bottom:14px;left:10px;padding:8px 10px;font-size:11px}
-    .controls{padding:8px 10px;gap:6px}
-    select{flex:1 1 auto}
+    #app{height:100dvh}
+    header{padding:7px 10px;gap:8px}
+    h1{font-size:19px;line-height:1.1;white-space:normal}
+    .seal{width:34px;height:34px;font-size:21px}
+    .sub{display:none}
+    .count b{font-size:22px}
+    .count span{font-size:9px;letter-spacing:.08em}
+    .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      padding:6px 10px;gap:6px;align-items:stretch}
+    .primary-controls{display:flex;grid-column:1/-1;gap:6px}
+    .controls #listBtn{flex:none;min-height:44px}
+    .search{flex:1;min-width:0}
+    .search input,.controls select{min-height:44px;font-size:16px}
+    .search input{padding-right:44px}
+    .search input::-webkit-search-cancel-button{appearance:none}
+    .search .clr{right:0;width:44px;height:44px;font-size:21px}
+    .controls select{width:100%;min-width:0;padding:6px 23px 6px 8px;background-position:right 8px center}
+    #map{z-index:0}
+    .legend{bottom:24px;left:8px;padding:5px 8px;font-size:11px;line-height:1.3;pointer-events:none}
+    .legend h4{margin-bottom:3px}
+    .legend .row+.row{margin-top:3px}
+    .legend .dot{width:10px;height:10px}
+    #list{width:100%;max-width:none;border-right:0}
+    .list-head{align-items:center;padding:2px 8px 2px 16px}
+    .list-head .x{width:44px;height:44px}
+    .item{min-height:48px}
+    .leaflet-popup-content{max-width:calc(100vw - 64px);overflow-wrap:anywhere}
+  }
+  @media(max-width:560px), (pointer:coarse){
+    .leaflet-touch .leaflet-bar a, .leaflet-control-layers-toggle{
+      width:44px!important;height:44px!important;line-height:44px!important}
+    .leaflet-container a.leaflet-popup-close-button{width:44px;height:44px;line-height:36px}
+    .pop .lang{margin-right:32px}
+    .pop h3{margin-right:18px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #list{transition:none}
   }
 </style>
 </head>
@@ -255,15 +288,23 @@
   </header>
 
   <div class="controls">
-    <button class="btn" id="listBtn" aria-controls="list" aria-expanded="false">
-      <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-      List
-    </button>
-    <div class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" type="search" aria-label="Search schools" placeholder="Search school, city, state…" autocomplete="off"/>
-      <button class="clr" id="clr" aria-label="Clear search">×</button>
+    <div class="primary-controls">
+      <button class="btn" id="listBtn" aria-controls="list" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        List
+      </button>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="q" type="search" aria-label="Search schools" placeholder="Search school, city, state…" autocomplete="off"/>
+        <button class="clr" id="clr" aria-label="Clear search">×</button>
+      </div>
     </div>
+    <select id="level" aria-label="School level">
+      <option value="">All levels</option>
+      <option value="elementary">Elementary</option>
+      <option value="middle">Middle school</option>
+      <option value="high">High school</option>
+    </select>
     <select id="scope" aria-label="Region">
       <option value="">All regions</option>
       <option value="USA">United States</option>
@@ -325,9 +366,10 @@ async function initAtlas(){
 const SCHOOLS = await loadJSON(SCHOOLS_URL);
 if (!Array.isArray(SCHOOLS)) throw new Error('Unexpected school data format');
 
+const startZoom = window.innerWidth <= 560 ? 3 : 4;
 const map = L.map('map', { zoomControl:false, worldCopyJump:true, minZoom:2, maxZoom:18,
   preferCanvas:true })
-  .setView([39.5, -98.3], 4);
+  .setView([39.5, -98.3], startZoom);
 L.control.zoom({ position:'topright' }).addTo(map);
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -431,7 +473,17 @@ const markers = SCHOOLS.map(s=>{
 
 // ---- filtering ----
 const $=id=>document.getElementById(id);
-const q=$('q'), scope=$('scope'), lang=$('lang'), typeF=$('type');
+const q=$('q'), scope=$('scope'), lang=$('lang'), typeF=$('type'), level=$('level');
+// Grade 0 in the directory means kindergarten. Bands overlap school ranges.
+const levelBands = { elementary:[0,5], middle:[6,8], high:[9,12] };
+const gradeRange = /^(k|\d{1,2})(?:st|nd|rd|th)?(?:\s*[-–—]\s*(k|\d{1,2})(?:st|nd|rd|th)?)?$/i;
+function matchesLevel(grades, [min, max]){
+  const match = typeof grades === "string" && grades.trim().match(gradeRange);
+  if(!match) return false;
+  const toGrade = grade => /^k$/i.test(grade) ? 0 : Number(grade);
+  const first = toGrade(match[1]), last = toGrade(match[2] || match[1]);
+  return first <= last && last <= 12 && first <= max && last >= min;
+}
 let filtered = markers;
 
 function passes(s){
@@ -440,6 +492,7 @@ function passes(s){
   if(scope.value==='INTL' && s.country==='USA') return false;
   if(lang.value && s.language!==lang.value) return false;
   if(typeF.value && s.type!==typeF.value) return false;
+  if(level.value && !matchesLevel(s.grades, levelBands[level.value])) return false;
   if(term){
     const hay=(s.name+' '+s.city+' '+s.state+' '+s.country+' '+s.district).toLowerCase();
     if(!hay.includes(term)) return false;
@@ -462,7 +515,7 @@ map.addLayer(cluster);
 const listEl=$('list'), scrollEl=$('listScroll'), listBtn=$('listBtn'), listX=$('listX');
 function renderList(){
   $('listN').textContent = `(${filtered.length})`;
-  if(!filtered.length){ scrollEl.innerHTML='<div class="empty">No schools match these filters.<br>Try clearing the search.</div>'; return; }
+  if(!filtered.length){ scrollEl.innerHTML='<div class="empty">No schools match these filters.<br>Try adjusting your search or filters.</div>'; return; }
   const sorted=[...filtered].sort((a,b)=>a._s.name.localeCompare(b._s.name));
   const frag=document.createDocumentFragment();
   sorted.forEach(m=>{
@@ -503,12 +556,10 @@ listEl.addEventListener('keydown', e=>{
   }
 });
 
-[q,scope,lang,typeF].forEach(el=>el.addEventListener('input',apply));
+[q,scope,lang,typeF,level].forEach(el=>el.addEventListener('input',apply));
 $('clr').onclick=()=>{ q.value=''; apply(); q.focus(); };
 
 apply();
-// fit to US on load (where the bulk is) but keep world visible
-map.setView([39.5,-98.3], 4);
 }
 
 document.getElementById('atlasRetry').onclick=()=>window.location.reload();
@@ -517,7 +568,7 @@ initAtlas().catch(err=>{
   const get = id => document.getElementById(id);
   get('cnt').textContent = '—';
   get('map').hidden = true;
-  for(const id of ['listBtn','q','clr','scope','lang','type']) get(id).disabled = true;
+  for(const id of ['listBtn','q','clr','scope','lang','type','level']) get(id).disabled = true;
   get('atlasError').hidden = false;
   get('atlasErrorMessage').textContent = 'Could not load the atlas. Reload this page to try again.';
 });
